@@ -1,0 +1,1245 @@
+<!doctype html>
+<html lang="en"><head><script src="/_sdk/telemetry_sdk.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Museum of Us</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&amp;family=Raleway:wght@300;400;500;600&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <style>
+        :root { --vh: 1vh; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Raleway', sans-serif;
+            overflow: hidden;
+            background: #050510;
+            color: #e8dcc8;
+        }
+        .playfair { font-family: 'Playfair Display', serif; }
+
+        /* ===================== STAR FIELD ===================== */
+        .star-field {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .star {
+            position: absolute;
+            background: #fff;
+            border-radius: 50%;
+            animation: twinkle var(--dur) ease-in-out infinite alternate;
+        }
+        @keyframes twinkle {
+            0% { opacity: 0.15; transform: scale(0.7); }
+            100% { opacity: 1; transform: scale(1.3); }
+        }
+
+        /* ===================== PARTICLES ===================== */
+        .particle-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+        }
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: particle-drift linear infinite;
+            opacity: 0;
+        }
+        @keyframes particle-drift {
+            0% { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0; }
+            8% { opacity: 0.7; }
+            85% { opacity: 0.5; }
+            100% { transform: translateY(-110vh) translateX(40px) rotate(360deg); opacity: 0; }
+        }
+
+        /* Petal particles */
+        .petal {
+            width: 6px;
+            height: 10px;
+            border-radius: 50% 50% 50% 0;
+            animation: petal-fall linear infinite;
+            opacity: 0;
+        }
+        @keyframes petal-fall {
+            0% { transform: translateY(-20px) translateX(0) rotate(0deg); opacity: 0; }
+            5% { opacity: 0.8; }
+            90% { opacity: 0.4; }
+            100% { transform: translateY(110vh) translateX(80px) rotate(720deg); opacity: 0; }
+        }
+
+        /* ===================== OPENING ===================== */
+        #opening {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            background: #000;
+            transition: opacity 2.5s ease;
+        }
+        #opening.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .heartbeat-ring {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 1px solid rgba(212,165,116,0.2);
+            animation: heartbeat-pulse 1.8s ease-in-out infinite;
+        }
+        @keyframes heartbeat-pulse {
+            0%, 100% { transform: scale(0.8); opacity: 0.3; }
+            30% { transform: scale(1.1); opacity: 0.6; }
+            50% { transform: scale(0.95); opacity: 0.4; }
+            70% { transform: scale(1.05); opacity: 0.5; }
+        }
+        .opening-star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: #ffd700;
+            border-radius: 50%;
+            opacity: 0;
+            transition: opacity 1.5s ease;
+        }
+        .opening-star.visible { opacity: 1; }
+
+        /* ===================== MUSEUM HUB ===================== */
+        #museum {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            overflow-y: auto;
+            overflow-x: hidden;
+            opacity: 0;
+            transition: opacity 1.5s ease;
+            pointer-events: none;
+        }
+        #museum.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        #museum::-webkit-scrollbar { width: 4px; }
+        #museum::-webkit-scrollbar-track { background: transparent; }
+        #museum::-webkit-scrollbar-thumb { background: rgba(212,165,116,0.3); border-radius: 2px; }
+
+        /* ===================== REGION CARDS ===================== */
+        .region-card {
+            position: relative;
+            overflow: hidden;
+            border-radius: 1rem;
+            cursor: pointer;
+            transition: transform 0.5s cubic-bezier(0.25,0.1,0.25,1), box-shadow 0.5s ease;
+            aspect-ratio: 16/10;
+            border: 1px solid rgba(212,165,116,0.1);
+        }
+        .region-card:hover {
+            transform: scale(1.04) translateY(-4px);
+            box-shadow: 0 0 50px rgba(212,165,116,0.25), 0 20px 60px rgba(0,0,0,0.5);
+        }
+        .region-card:hover img { transform: scale(1.1); }
+        .region-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.8s cubic-bezier(0.25,0.1,0.25,1);
+        }
+        .region-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(5,5,16,0.92) 0%, rgba(5,5,16,0.4) 40%, transparent 70%);
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: flex-end;
+            padding: 1.5rem;
+        }
+        .region-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            padding: 3px 8px;
+            border-radius: 99px;
+            background: rgba(212,165,116,0.15);
+            border: 1px solid rgba(212,165,116,0.25);
+            color: #d4a574;
+            margin-top: 0.5rem;
+        }
+        .region-card.locked {
+            filter: brightness(0.4) saturate(0.3);
+            cursor: not-allowed;
+        }
+        .region-card.locked:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* ===================== IMMERSIVE VIEW ===================== */
+        #immersive {
+            position: fixed;
+            inset: 0;
+            z-index: 80;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1.2s ease;
+        }
+        #immersive.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .immersive-bg {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            transition: all 1.5s ease;
+            animation: slow-zoom 30s ease-in-out infinite alternate;
+        }
+        @keyframes slow-zoom {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.08); }
+        }
+        .immersive-overlay {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse at center, rgba(0,0,0,0.3) 0%, rgba(5,5,16,0.75) 100%);
+        }
+
+        /* Discovery orbs */
+        .discovery-orb {
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            cursor: pointer;
+            animation: pulse-orb 2.5s ease-in-out infinite;
+            transition: transform 0.3s, opacity 0.5s;
+        }
+        .discovery-orb:hover {
+            transform: scale(1.8) !important;
+        }
+        .discovery-orb.found {
+            opacity: 0.2;
+            pointer-events: none;
+            animation: none;
+        }
+        @keyframes pulse-orb {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 12px currentColor, 0 0 24px currentColor; }
+            50% { transform: scale(1.5); box-shadow: 0 0 20px currentColor, 0 0 40px currentColor, 0 0 60px currentColor; }
+        }
+
+        /* Orb trail */
+        .orb-trail {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: trail-fade 1.5s ease-out forwards;
+        }
+        @keyframes trail-fade {
+            0% { opacity: 0.8; transform: scale(1); }
+            100% { opacity: 0; transform: scale(0); }
+        }
+
+        /* ===================== MEMORY REVEAL ===================== */
+        #memory-reveal {
+            position: absolute;
+            inset: 0;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(ellipse at center, rgba(5,5,16,0.92) 0%, rgba(0,0,0,0.97) 100%);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.8s ease;
+        }
+        #memory-reveal.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .memory-card {
+            max-width: 520px;
+            padding: 3rem 2rem;
+            text-align: center;
+            border: 1px solid rgba(212,165,116,0.15);
+            border-radius: 1.5rem;
+            background: rgba(20,15,30,0.6);
+            backdrop-filter: blur(20px);
+            box-shadow: 0 0 80px rgba(212,165,116,0.08);
+            animation: memory-enter 0.8s ease-out;
+        }
+        @keyframes memory-enter {
+            0% { transform: scale(0.85) translateY(30px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .memory-quote-mark {
+            font-size: 4rem;
+            line-height: 1;
+            color: rgba(212,165,116,0.3);
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* ===================== COMPANION ===================== */
+        #companion {
+            position: fixed;
+            z-index: 90;
+            width: 14px;
+            height: 14px;
+            background: radial-gradient(circle, #ffd700, #ff8c00);
+            border-radius: 50%;
+            pointer-events: none;
+            transition: left 2s cubic-bezier(0.25,0.1,0.25,1), top 2s cubic-bezier(0.25,0.1,0.25,1);
+            box-shadow: 0 0 12px #ffd700, 0 0 25px rgba(255,140,0,0.5), 0 0 50px rgba(255,215,0,0.2);
+            filter: blur(0.3px);
+        }
+        .companion-trail {
+            position: fixed;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: rgba(255,215,0,0.4);
+            pointer-events: none;
+            z-index: 89;
+            animation: comp-trail-fade 1s ease-out forwards;
+        }
+        @keyframes comp-trail-fade {
+            0% { opacity: 0.6; transform: scale(1); }
+            100% { opacity: 0; transform: scale(0); }
+        }
+
+        /* ===================== PROGRESS ===================== */
+        .progress-glow {
+            height: 4px;
+            background: linear-gradient(90deg, #d4a574, #ffd700, #ff8c00, #d4a574);
+            background-size: 200% 100%;
+            animation: progress-shimmer 3s linear infinite;
+            border-radius: 2px;
+            transition: width 1s cubic-bezier(0.25,0.1,0.25,1);
+            box-shadow: 0 0 10px rgba(212,165,116,0.5);
+        }
+        @keyframes progress-shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* ===================== TOAST ===================== */
+        #toast {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            z-index: 200;
+            transition: transform 0.6s cubic-bezier(0.34,1.56,0.64,1), opacity 0.6s;
+            opacity: 0;
+            background: rgba(10,8,20,0.85);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(212,165,116,0.2);
+            border-radius: 1rem;
+            padding: 0.75rem 1.5rem;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+        #toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        /* ===================== BACK BUTTON ===================== */
+        .back-btn {
+            position: absolute;
+            top: 1.5rem;
+            left: 1.5rem;
+            z-index: 85;
+            background: rgba(10,8,20,0.7);
+            border: 1px solid rgba(212,165,116,0.25);
+            backdrop-filter: blur(12px);
+            border-radius: 50%;
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: #d4a574;
+            transition: all 0.3s ease;
+            font-size: 1.2rem;
+        }
+        .back-btn:hover {
+            background: rgba(212,165,116,0.15);
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(212,165,116,0.2);
+        }
+
+        /* ===================== GLOW UTILITIES ===================== */
+        .glow-text {
+            text-shadow: 0 0 20px rgba(212,165,116,0.4), 0 0 40px rgba(212,165,116,0.15), 0 0 80px rgba(212,165,116,0.05);
+        }
+        .glow-text-strong {
+            text-shadow: 0 0 15px rgba(255,215,0,0.6), 0 0 30px rgba(212,165,116,0.4), 0 0 60px rgba(255,140,0,0.2);
+        }
+
+        /* ===================== HEART CHAMBER ===================== */
+        .heart-pulse {
+            animation: heart-glow 2s ease-in-out infinite;
+        }
+        @keyframes heart-glow {
+            0%, 100% { filter: brightness(1) drop-shadow(0 0 20px rgba(255,100,100,0.3)); }
+            50% { filter: brightness(1.3) drop-shadow(0 0 40px rgba(255,100,100,0.6)); }
+        }
+
+        /* ===================== ACHIEVEMENT BADGE ===================== */
+        .achievement-popup {
+            position: fixed;
+            top: 1.5rem;
+            right: 1.5rem;
+            z-index: 210;
+            background: rgba(10,8,20,0.9);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255,215,0,0.3);
+            border-radius: 1rem;
+            padding: 1rem 1.5rem;
+            transform: translateX(120%);
+            transition: transform 0.6s cubic-bezier(0.34,1.56,0.64,1);
+            box-shadow: 0 0 30px rgba(255,215,0,0.1);
+        }
+        .achievement-popup.show {
+            transform: translateX(0);
+        }
+
+        /* ===================== FINALE ===================== */
+        #finale {
+            position: fixed;
+            inset: 0;
+            z-index: 95;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 2rem;
+        }
+        #finale.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .finale-line {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 1.5s ease, transform 1.5s ease;
+        }
+        .finale-line.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* ===================== RESPONSIVE ===================== */
+        @media (max-width: 640px) {
+            .memory-card { padding: 2rem 1.25rem; margin: 1rem; }
+            .region-card { aspect-ratio: 16/9; }
+        }
+    </style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="/_sdk/resizing_sdk.js" type="text/javascript"></script>
+ </head>
+ <body data-template-id="__page-root" style="background: rgb(5, 5, 16);">
+  <!-- Star Field -->
+  <div class="star-field" id="starField" aria-hidden="true"></div><!-- Particle Layer -->
+  <div class="particle-layer" id="particleLayer" aria-hidden="true"></div><!-- Companion Spirit -->
+  <div id="companion" aria-hidden="true"></div><!-- Hidden background image references for regions --> <img data-template-id="img-firsts-bg" class="canva-image hidden" loading="lazy" src="https://images.pexels.com/photos/17543481/pexels-photo-17543481.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1920" alt="Explore this mesmerizing cave with dramatic stalactites and stalagmites under blue lighting."> <img data-template-id="img-garden-bg" class="canva-image hidden" loading="lazy" src="https://images.pexels.com/photos/326055/pexels-photo-326055.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1920" alt="Magical scene of blue butterflies fluttering amidst glowing mushrooms in a dark forest."> <img data-template-id="img-library-bg" class="canva-image hidden" loading="lazy" src="https://images.pexels.com/photos/5435001/pexels-photo-5435001.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1920" alt="Explore the grand architecture of the Austrian National Library's historic interior in Vienna."> <img data-template-id="img-ocean-bg" class="canva-image hidden" loading="lazy" src="https://images.pexels.com/photos/17272605/pexels-photo-17272605.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1920" alt="Stunning bioluminescent blue waves glow along the shore of Rasdhoo, Maldives at night."> <img data-template-id="img-galaxy-bg" class="canva-image hidden" loading="lazy" src="https://images.pexels.com/photos/2694037/pexels-photo-2694037.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1920" alt="Vivid depiction of a cosmic nebula with swirling colors, ideal for space enthusiasts."> <img data-template-id="img-tree-bg" class="canva-image hidden" loading="lazy" src="https://images.pexels.com/photos/7527870/pexels-photo-7527870.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1920" alt="A luminous autumn tree stands against a clear, starry night sky, creating a stunning natural scene."> <img data-template-id="img-heart-bg" class="canva-image hidden" loading="lazy" src="https://images.pexels.com/photos/13327878/pexels-photo-13327878.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1920" alt="Abstract image of a shattered heart-shaped crystal glowing with vibrant light and particles."><!-- ==================== OPENING SEQUENCE ==================== -->
+  <section id="opening" role="banner" aria-label="Opening cinematic">
+   <div class="heartbeat-ring" id="heartbeatRing"></div>
+   <div id="opening-stars" aria-hidden="true"></div>
+   <div id="opening-content" class="text-center px-6 relative z-10" style="max-width:640px;">
+    <p id="narr-1" class="playfair text-xl md:text-2xl opacity-0 transition-all duration-[2500ms]" style="color:rgba(252,211,77,0); margin-bottom:2rem;">Every great story begins somewhere.</p>
+    <p id="narr-2" class="playfair text-xl md:text-2xl opacity-0 transition-all duration-[2500ms]" style="color:rgba(252,211,77,0); margin-bottom:2rem;">Ours began with you.</p>
+    <h1 data-template-id="main-title" class="canva-text playfair text-3xl md:text-5xl lg:text-6xl font-bold glow-text-strong opacity-0 transition-all duration-[2500ms]" style="margin-bottom: 0.75rem; color: rgb(212, 165, 116); font-weight: 700; font-style: normal; font-size: 32px;">The Museum of Us</h1>
+    <p data-template-id="main-subtitle" class="canva-text text-xs md:text-sm tracking-[0.25em] uppercase opacity-0 transition-all duration-[2000ms]" style="color: rgb(168, 147, 122); font-weight: 300; font-style: normal; font-size: 13px;">A Living Collection of Every Feeling You Gave Me</p><button id="enter-btn" class="mt-14 opacity-0 transition-all duration-1000 px-10 py-3.5 border border-amber-300/30 rounded-full text-amber-200 hover:bg-amber-200/10 hover:border-amber-300/50 playfair tracking-wider text-sm md:text-base" onclick="enterMuseum()"> Enter the Museum </button>
+   </div>
+  </section><!-- ==================== MUSEUM HUB ==================== -->
+  <div id="museum" role="main">
+   <header class="text-center pt-12 pb-8 px-4">
+    <h2 data-template-id="hub-title" class="canva-text playfair text-2xl md:text-4xl lg:text-5xl font-bold glow-text" style="color: rgb(212, 165, 116); font-weight: 700; font-style: normal; font-size: 24px;">The Museum of Us</h2>
+    <p class="mt-2 text-amber-200/50 text-sm tracking-wide">Explore each wing to unlock the Heart Chamber</p>
+    <div class="mt-5 max-w-sm mx-auto">
+     <div class="flex justify-between text-xs text-amber-200/60 mb-1.5">
+      <span>Discoveries</span> <span id="disc-count">0 / 0</span>
+     </div>
+     <div class="w-full bg-white/5 rounded-full overflow-hidden border border-white/5">
+      <div class="progress-glow" id="progress-bar" style="width:0%"></div>
+     </div>
+    </div>
+   </header>
+   <nav class="max-w-6xl mx-auto px-4 pb-20 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" aria-label="Museum regions">
+    <!-- Hall of Firsts -->
+    <div class="region-card" onclick="enterRegion('firsts')" role="button" tabindex="0" aria-label="Enter the Hall of Firsts">
+     <img data-template-id="img-firsts" class="canva-image" loading="lazy" src="https://images.pexels.com/photos/17543481/pexels-photo-17543481.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=800" alt="Ethereal glowing crystal cave with blue and purple lights">
+     <div class="region-overlay">
+      <h3 data-template-id="region-firsts-title" class="canva-text playfair text-lg md:text-xl font-bold" style="color: rgb(232, 220, 200); font-weight: 700; font-style: normal; font-size: 19px;">The Hall of Firsts</h3><span class="region-badge" id="badge-firsts">0 / 7</span>
+     </div>
+    </div><!-- Garden -->
+    <div class="region-card" onclick="enterRegion('garden')" role="button" tabindex="0" aria-label="Enter the Garden">
+     <img data-template-id="img-garden" class="canva-image" loading="lazy" src="https://images.pexels.com/photos/326055/pexels-photo-326055.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=800" alt="Magical scene of blue butterflies amid glowing mushrooms in a dark forest">
+     <div class="region-overlay">
+      <h3 data-template-id="region-garden-title" class="canva-text playfair text-lg md:text-xl font-bold" style="color: rgb(232, 220, 200); font-weight: 700; font-style: normal; font-size: 19px;">The Garden of Things I Love About You</h3><span class="region-badge" id="badge-garden">0 / 10</span>
+     </div>
+    </div><!-- Library -->
+    <div class="region-card" onclick="enterRegion('library')" role="button" tabindex="0" aria-label="Enter the Library">
+     <img data-template-id="img-library" class="canva-image" loading="lazy" src="https://images.pexels.com/photos/5435001/pexels-photo-5435001.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=800" alt="Grand architecture of the Austrian National Library historic interior">
+     <div class="region-overlay">
+      <h3 data-template-id="region-library-title" class="canva-text playfair text-lg md:text-xl font-bold" style="color: rgb(232, 220, 200); font-weight: 700; font-style: normal; font-size: 19px;">The Library of Letters</h3><span class="region-badge" id="badge-library">0 / 8</span>
+     </div>
+    </div><!-- Ocean -->
+    <div class="region-card" onclick="enterRegion('ocean')" role="button" tabindex="0" aria-label="Enter the Ocean">
+     <img data-template-id="img-ocean" class="canva-image" loading="lazy" src="https://images.pexels.com/photos/17272605/pexels-photo-17272605.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=800" alt="Stunning bioluminescent blue waves glow along the shore at night">
+     <div class="region-overlay">
+      <h3 data-template-id="region-ocean-title" class="canva-text playfair text-lg md:text-xl font-bold" style="color: rgb(232, 220, 200); font-weight: 700; font-style: normal; font-size: 19px;">The Ocean of Missing You</h3><span class="region-badge" id="badge-ocean">0 / 8</span>
+     </div>
+    </div><!-- Galaxy -->
+    <div class="region-card" onclick="enterRegion('galaxy')" role="button" tabindex="0" aria-label="Enter the Galaxy">
+     <img data-template-id="img-galaxy" class="canva-image" loading="lazy" src="https://images.pexels.com/photos/2694037/pexels-photo-2694037.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=800" alt="Vivid depiction of a cosmic nebula with swirling colors">
+     <div class="region-overlay">
+      <h3 data-template-id="region-galaxy-title" class="canva-text playfair text-lg md:text-xl font-bold" style="color: rgb(232, 220, 200); font-weight: 700; font-style: normal; font-size: 19px;">The Galaxy of Futures</h3><span class="region-badge" id="badge-galaxy">0 / 8</span>
+     </div>
+    </div><!-- Tree -->
+    <div class="region-card" onclick="enterRegion('tree')" role="button" tabindex="0" aria-label="Enter the Tree">
+     <img data-template-id="img-tree" class="canva-image" loading="lazy" src="https://images.pexels.com/photos/7527870/pexels-photo-7527870.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=800" alt="A luminous autumn tree stands against a clear starry night sky">
+     <div class="region-overlay">
+      <h3 data-template-id="region-tree-title" class="canva-text playfair text-lg md:text-xl font-bold" style="color: rgb(232, 220, 200); font-weight: 700; font-style: normal; font-size: 19px;">The Tree of Promises</h3><span class="region-badge" id="badge-tree">0 / 8</span>
+     </div>
+    </div><!-- Heart Chamber (locked) -->
+    <div class="region-card locked" id="heart-card" onclick="enterRegion('heart')" role="button" tabindex="0" aria-label="The Heart Chamber - locked">
+     <img data-template-id="img-heart" class="canva-image" loading="lazy" src="https://images.pexels.com/photos/13327878/pexels-photo-13327878.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=800" alt="Abstract image of a shattered heart-shaped crystal glowing with vibrant light">
+     <div class="region-overlay">
+      <h3 data-template-id="region-heart-title" class="canva-text playfair text-lg md:text-xl font-bold" style="color: rgb(232, 220, 200); font-weight: 700; font-style: normal; font-size: 19px;">The Heart Chamber</h3><span class="region-badge" id="badge-heart">🔒 Discover all regions</span>
+     </div>
+    </div>
+   </nav>
+  </div><!-- ==================== IMMERSIVE REGION VIEW ==================== -->
+  <section id="immersive" aria-label="Region exploration">
+   <button class="back-btn" onclick="exitRegion()" aria-label="Return to museum"> <i data-lucide="arrow-left" style="width:20px;height:20px;"></i> </button>
+   <div id="immersive-bg" class="immersive-bg"></div>
+   <div class="immersive-overlay"></div>
+   <div id="immersive-content" class="relative z-10 flex flex-col items-center justify-center min-h-screen text-center px-6 py-20">
+    <h2 id="immersive-title" class="playfair text-3xl md:text-5xl font-bold glow-text mb-3"></h2>
+    <p id="immersive-desc" class="max-w-lg text-amber-100/70 text-sm md:text-base mb-10 leading-relaxed"></p>
+    <div id="orbs-container" class="absolute inset-0"></div>
+    <p id="immersive-hint" class="absolute bottom-8 text-amber-200/40 text-xs tracking-wider animate-pulse">Touch the glowing orbs to discover memories</p>
+   </div><!-- Memory Reveal Overlay -->
+   <div id="memory-reveal">
+    <div class="memory-card">
+     <div class="memory-quote-mark">
+      "
+     </div>
+     <p id="memory-text" class="playfair text-base md:text-xl italic text-amber-100/90 leading-relaxed mt-2 mb-6"></p>
+     <div class="memory-quote-mark" style="transform:rotate(180deg);">
+      "
+     </div><button onclick="closeMemory()" class="mt-6 px-8 py-2.5 border border-amber-300/25 rounded-full text-amber-200/80 text-sm hover:bg-amber-200/10 hover:border-amber-300/40 transition-all duration-300 playfair tracking-wider"> Continue Exploring </button>
+    </div>
+   </div>
+  </section><!-- ==================== FINALE ==================== -->
+  <section id="finale" aria-label="Final message">
+   <div class="max-w-2xl mx-auto">
+    <div class="finale-line mb-8" id="fin-1">
+     <p class="playfair text-xl md:text-3xl text-amber-200/90 leading-relaxed">"You were never simply part of my story."</p>
+    </div>
+    <div class="finale-line mb-8" id="fin-2">
+     <p class="playfair text-xl md:text-3xl text-amber-200/90 leading-relaxed">"You became the reason it existed."</p>
+    </div>
+    <div class="finale-line mb-8" id="fin-3">
+     <p class="playfair text-xl md:text-3xl text-amber-200/90 leading-relaxed">"You turned ordinary moments into memories."</p>
+    </div>
+    <div class="finale-line mb-8" id="fin-4">
+     <p class="playfair text-xl md:text-3xl text-amber-200/90 leading-relaxed">"And somehow, through all of it, you became home."</p>
+    </div>
+    <div class="finale-line mb-12" id="fin-5">
+     <p class="playfair text-2xl md:text-4xl text-amber-100 font-bold glow-text-strong leading-relaxed">"Forever begins every day with you."</p>
+    </div>
+    <div class="finale-line" id="fin-6">
+     <p class="text-amber-200/40 text-sm tracking-widest uppercase">The Museum of Us Will Always Be Open</p>
+     <div class="flex gap-4 justify-center mt-8">
+      <button onclick="returnToMuseum()" class="px-8 py-3 border border-amber-300/25 rounded-full text-amber-200/80 text-sm hover:bg-amber-200/10 playfair tracking-wider transition-all"> Return to the Museum </button> <button onclick="resetGame()" class="px-8 py-3 border border-amber-300/25 rounded-full text-amber-200/80 text-sm hover:bg-amber-200/10 playfair tracking-wider transition-all"> Experience Again </button>
+     </div>
+    </div>
+   </div>
+  </section><!-- ==================== ACHIEVEMENT POPUP ==================== -->
+  <div class="achievement-popup" id="achievement">
+   <div class="flex items-center gap-3">
+    <span class="text-2xl">✨</span>
+    <div>
+     <p id="achievement-title" class="playfair text-amber-200 font-bold text-sm"></p>
+     <p id="achievement-desc" class="text-amber-200/60 text-xs mt-0.5"></p>
+    </div>
+   </div>
+  </div><!-- ==================== TOAST ==================== -->
+  <div id="toast">
+   <p id="toast-text" class="text-amber-200 text-sm playfair"></p>
+  </div>
+  <script src="/_sdk/editing_sdk.js"></script>
+  <script>
+    /* ================================================================
+       THE MUSEUM OF US — Interactive Experience Engine
+       ================================================================ */
+
+    // ==================== STATE ====================
+    let discoveries = [];
+    const MAX_RECORDS = 999;
+    const STORAGE_KEY = 'museum_discoveries';
+    let currentRegion = null;
+    let companionX = 0, companionY = 0;
+    let targetX = 0, targetY = 0;
+    let mouseX = window.innerWidth / 2, mouseY = window.innerHeight / 2;
+    let finaleTriggered = false;
+    let achievementsEarned = new Set();
+
+    // ==================== REGION DATA ====================
+    const REGIONS = {
+        firsts: {
+            title: 'The Hall of Firsts',
+            desc: 'Seven eternal moments carved into crystal. Each one marks when something shifted forever — when you became everything.',
+            bgImage: 'img-firsts-bg',
+            memories: [
+                { id: 'f1', text: 'First Hello: You said something ordinary, and the world rearranged itself. I didn\'t know then that this moment would become the before and after of my entire life.' },
+                { id: 'f2', text: 'First Smile: You smiled at something I said, and I understood what people meant by their hearts skipping beats. It wasn\'t poetic. It was terrifyingly real.' },
+                { id: 'f3', text: 'First Thought of You: At random moments, you appeared in my mind uninvited. Not because I called you there — but because you had become the loudest voice in my head.' },
+                { id: 'f4', text: 'First Time I Knew: There was a moment, impossible to pinpoint, when I stopped wondering and started knowing. You weren\'t a question anymore. You were an answer.' },
+                { id: 'f5', text: 'First Heartbeat When Apart: Distance hit differently. Missing you wasn\'t an emotion. It was proof that something real existed between us — strong enough to hurt across any space.' },
+                { id: 'f6', text: 'First Hope: I began to believe that maybe, impossibly, you felt it too. That hope was the scariest thing I\'d ever felt — because I finally had something to lose.' },
+                { id: 'f7', text: 'First Forever: It wasn\'t a moment anymore. It was a knowing. Every first with you had led to this: the absolute certainty that every remaining first would be with you.' }
+            ]
+        },
+        garden: {
+            title: 'The Garden of Things I Love About You',
+            desc: 'Every flower holds something unique I cherish about you. The garden grows endlessly — each petal a truth, each bloom a feeling that words alone could never capture.',
+            bgImage: 'img-garden-bg',
+            memories: [
+                { id: 'g1', text: 'The way you make ordinary conversations feel important — like every word matters simply because you\'re listening.' },
+                { id: 'g2', text: 'Your patience when things become difficult. You don\'t announce your strength, you simply carry it quietly.' },
+                { id: 'g3', text: 'You make distance feel smaller, as if the space between us forgets how to measure itself when you speak.' },
+                { id: 'g4', text: 'The way you remember small details that most people forget — it tells me everything about how deeply you care.' },
+                { id: 'g5', text: 'Your ability to care deeply, even when the world makes caring feel risky. That courage is rare.' },
+                { id: 'g6', text: 'You make tomorrow feel exciting simply by existing in it. That is not a small thing.' },
+                { id: 'g7', text: 'The way your happiness becomes contagious — I feel it through screens, across distances, through silence.' },
+                { id: 'g8', text: 'Growing old together isn\'t a fear. It\'s the dream I look forward to most, because every version of you is someone I want to know.' },
+                { id: 'g9', text: 'Your willingness to keep going when things are hard. You don\'t always see your own resilience, but I do.' },
+                { id: 'g10', text: 'The way you make difficult days easier — not by fixing them, but by simply being present in them with me.' }
+            ]
+        },
+        library: {
+            title: 'The Library of Letters',
+            desc: 'An infinite archive of every thought, feeling, hope, and dream. Each book holds words that were always meant for you.',
+            bgImage: 'img-library-bg',
+            memories: [
+                { id: 'l1', text: 'Dear you — I wanted to write about gratitude tonight. Not the kind you say quickly, but the kind that sits quietly in your chest and reminds you how lucky you are.' },
+                { id: 'l2', text: 'Some nights I think about how many conversations we\'ve shared, and I realize each one built something invisible and permanent between us.' },
+                { id: 'l3', text: 'If I could send a letter backward through time, I would tell my past self: pay attention. The best thing that will ever happen to you is about to say hello.' },
+                { id: 'l4', text: 'There are things I forget to say. Not because they don\'t matter, but because they matter so much that words feel insufficient.' },
+                { id: 'l5', text: 'I hope you know that on difficult days, the thought of you is enough to make everything feel manageable again.' },
+                { id: 'l6', text: 'Every message from you feels like opening a gift. Not because of what it says, but because it means you were thinking of me.' },
+                { id: 'l7', text: 'I write these letters not because I need to say something new, but because some truths deserve to be spoken again and again.' },
+                { id: 'l8', text: 'One day I hope to hand you every unspoken thought. Until then, I leave them here — in the only library that could hold them all.' }
+            ]
+        },
+        ocean: {
+            title: 'The Ocean of Missing You',
+            desc: 'A bioluminescent sea of longing — where distance transforms into beauty, and every wave carries a thought that travels toward you.',
+            bgImage: 'img-ocean-bg',
+            memories: [
+                { id: 'o1', text: 'I wish I could have heard your voice one more time before sleep. Not because the day was incomplete, but because your voice makes silence feel warmer.' },
+                { id: 'o2', text: 'I wish distance understood how stubborn love can be. No matter how wide it stretches, it never manages to make you feel further away in my heart.' },
+                { id: 'o3', text: 'I wish the stars could carry my thoughts to you. Every night I send them anyway, just in case.' },
+                { id: 'o4', text: 'Missing you isn\'t sadness. It\'s proof that something beautiful exists between us — something strong enough to be felt across any distance.' },
+                { id: 'o5', text: 'Every goodbye is temporary. I hold onto that like a lantern in the dark.' },
+                { id: 'o6', text: 'I wish I could bottle the feeling of talking to you and keep it for the silent hours between conversations.' },
+                { id: 'o7', text: 'The ocean between us is wide, but my love for you is wider. That is not poetry — it is math.' },
+                { id: 'o8', text: 'Some nights the missing feels infinite. But infinite is also how long I would wait for you.' }
+            ]
+        },
+        galaxy: {
+            title: 'The Galaxy of Futures',
+            desc: 'Every star holds a dream. Every planet holds a possibility still waiting for us. The universe expands with every hope we share.',
+            bgImage: 'img-galaxy-bg',
+            memories: [
+                { id: 'x1', text: 'One day we will watch a sunset together, and I will think: this is what all those ordinary days were building toward.' },
+                { id: 'x2', text: 'I dream of morning coffee together — not because coffee matters, but because ordinary mornings with you feel like celebrations.' },
+                { id: 'x3', text: 'Future adventures wait for us. Mountains. Cities. Oceans. But honestly, the destination matters less than who I\'m beside.' },
+                { id: 'x4', text: 'Growing old together means a lifetime of choosing each other. I cannot imagine a more meaningful thing to do with time.' },
+                { id: 'x5', text: 'The best chapters are still unwritten. And somehow, knowing you\'ll be in them makes every blank page exciting.' },
+                { id: 'x6', text: 'I dream of building something permanent with you. Not just a house — a feeling of belonging that never fades.' },
+                { id: 'x7', text: 'Future celebrations will mean more because we built the road to them together, one ordinary day at a time.' },
+                { id: 'x8', text: 'Every dream I have now has you in it. Not because I placed you there, but because you belong there.' }
+            ]
+        },
+        tree: {
+            title: 'The Tree of Promises',
+            desc: 'Every leaf holds a commitment — not grand declarations, but consistent devotion. The tree grows stronger with each promise kept.',
+            bgImage: 'img-tree-bg',
+            memories: [
+                { id: 't1', text: 'I promise to keep learning new ways to make you smile — even when I think I\'ve found them all.' },
+                { id: 't2', text: 'I promise to listen carefully even when words are difficult to find. Your silence speaks to me too.' },
+                { id: 't3', text: 'I promise to celebrate your victories as if they were my own — because in every way that matters, they are.' },
+                { id: 't4', text: 'I promise to remind you how loved you are during ordinary days, not only special ones.' },
+                { id: 't5', text: 'I promise to never stop choosing you. Not once. Not ever. Every single day.' },
+                { id: 't6', text: 'I promise to be patient when life becomes heavy — to carry what I can and hold your hand through what I cannot.' },
+                { id: 't7', text: 'I promise to grow alongside you, not apart from you. Every season. Every chapter. Together.' },
+                { id: 't8', text: 'I promise that distance will never diminish what I feel. If anything, it has only taught me how much you mean.' }
+            ]
+        },
+        heart: {
+            title: 'The Heart Chamber',
+            desc: 'Everything led here. Every memory, every letter, every promise — they all converge in this sacred place at the center of everything.',
+            bgImage: 'img-heart-bg',
+            memories: [
+                { id: 'h1', text: 'You are the reason this museum exists. Not because of what you do, but because of who you are.' },
+                { id: 'h2', text: 'If this museum contained every star in every sky, every flower in every garden, every page in every library, and every dream in every future — it still would not be enough to show you how much I love you.' },
+                { id: 'h3', text: 'Some feelings are larger than words. This entire world was built to try anyway.' },
+                { id: 'h4', text: 'You are not just loved. You are understood. You are chosen. You are home. You are everything.' },
+                { id: 'h5', text: 'The museum will always be open. Because love does not close. It does not end. It only grows.' }
+            ]
+        }
+    };
+
+    // ==================== ACHIEVEMENTS ====================
+    const ACHIEVEMENTS = {
+        'first-discovery': { title: 'First Light', desc: 'You discovered your first memory' },
+        'firsts-complete': { title: 'Keeper of First Memories', desc: 'All memories in the Hall of Firsts revealed' },
+        'garden-complete': { title: 'Garden Keeper', desc: 'Every flower in the Garden has bloomed' },
+        'library-complete': { title: 'Reader of Hearts', desc: 'Every letter in the Library has been read' },
+        'ocean-complete': { title: 'Listener of Lanterns', desc: 'Every lantern in the Ocean has been touched' },
+        'galaxy-complete': { title: 'Finder of Futures', desc: 'Every star in the Galaxy has been reached' },
+        'tree-complete': { title: 'Guardian of Promises', desc: 'Every leaf on the Tree has been found' },
+        'heart-unlocked': { title: 'Heart of the Museum', desc: 'The Heart Chamber has been unlocked' },
+        'all-complete': { title: 'Forever', desc: 'Every memory in the Museum has been discovered' }
+    };
+
+    // ==================== INITIALIZATION ====================
+    function init() {
+        createStarField();
+        createParticles();
+        startCompanionAnimation();
+        runOpeningSequence();
+        lucide.createIcons();
+    }
+
+    // ==================== STAR FIELD ====================
+    function createStarField() {
+        const field = document.getElementById('starField');
+        const fragment = document.createDocumentFragment();
+        for (let i = 0; i < 200; i++) {
+            const star = document.createElement('div');
+            star.className = 'star';
+            const size = 1 + Math.random() * 2.5;
+            star.style.cssText = `
+                left: ${Math.random() * 100}%;
+                top: ${Math.random() * 100}%;
+                width: ${size}px;
+                height: ${size}px;
+                --dur: ${2 + Math.random() * 4}s;
+                animation-delay: ${Math.random() * 4}s;
+                opacity: ${0.3 + Math.random() * 0.7};
+            `;
+            fragment.appendChild(star);
+        }
+        field.appendChild(fragment);
+    }
+
+    // ==================== PARTICLE SYSTEM ====================
+    function createParticles() {
+        const layer = document.getElementById('particleLayer');
+        const fragment = document.createDocumentFragment();
+        // Floating dust particles
+        for (let i = 0; i < 30; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            const size = 2 + Math.random() * 4;
+            const colors = ['rgba(212,165,116,0.6)', 'rgba(255,215,0,0.4)', 'rgba(255,140,0,0.3)', 'rgba(200,180,255,0.3)'];
+            p.style.cssText = `
+                left: ${Math.random() * 100}%;
+                bottom: -20px;
+                width: ${size}px;
+                height: ${size}px;
+                background: ${colors[Math.floor(Math.random() * colors.length)]};
+                animation-duration: ${12 + Math.random() * 20}s;
+                animation-delay: ${Math.random() * 15}s;
+            `;
+            fragment.appendChild(p);
+        }
+        // Falling petals
+        for (let i = 0; i < 15; i++) {
+            const p = document.createElement('div');
+            p.className = 'petal';
+            const colors = ['rgba(255,182,193,0.5)', 'rgba(255,200,200,0.4)', 'rgba(212,165,116,0.4)', 'rgba(255,215,0,0.3)'];
+            p.style.cssText = `
+                left: ${Math.random() * 100}%;
+                top: -20px;
+                background: ${colors[Math.floor(Math.random() * colors.length)]};
+                animation-duration: ${15 + Math.random() * 20}s;
+                animation-delay: ${Math.random() * 20}s;
+            `;
+            fragment.appendChild(p);
+        }
+        layer.appendChild(fragment);
+    }
+
+    // ==================== COMPANION ====================
+    function startCompanionAnimation() {
+        const comp = document.getElementById('companion');
+        companionX = window.innerWidth * 0.75;
+        companionY = window.innerHeight * 0.25;
+        comp.style.left = companionX + 'px';
+        comp.style.top = companionY + 'px';
+
+        document.addEventListener('mousemove', e => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+        });
+
+        document.addEventListener('touchmove', e => {
+            if (e.touches.length > 0) {
+                mouseX = e.touches[0].clientX;
+                mouseY = e.touches[0].clientY;
+            }
+        });
+
+        let trailTimer = 0;
+        function animateCompanion() {
+            const time = Date.now() / 1000;
+            targetX = mouseX + 50 + Math.sin(time * 0.8) * 25;
+            targetY = mouseY - 40 + Math.cos(time * 0.6) * 20;
+
+            companionX += (targetX - companionX) * 0.015;
+            companionY += (targetY - companionY) * 0.015;
+
+            comp.style.left = companionX + 'px';
+            comp.style.top = companionY + 'px';
+
+            // Occasional trail
+            trailTimer++;
+            if (trailTimer % 12 === 0) {
+                spawnCompanionTrail(companionX + 7, companionY + 7);
+            }
+
+            requestAnimationFrame(animateCompanion);
+        }
+        animateCompanion();
+    }
+
+    function spawnCompanionTrail(x, y) {
+        const trail = document.createElement('div');
+        trail.className = 'companion-trail';
+        trail.style.left = x + 'px';
+        trail.style.top = y + 'px';
+        document.body.appendChild(trail);
+        setTimeout(() => trail.remove(), 1000);
+    }
+
+    // ==================== OPENING SEQUENCE ====================
+    function runOpeningSequence() {
+        // Spawn opening stars gradually
+        const container = document.getElementById('opening');
+        for (let i = 0; i < 60; i++) {
+            const star = document.createElement('div');
+            star.className = 'opening-star';
+            star.style.left = Math.random() * 100 + '%';
+            star.style.top = Math.random() * 100 + '%';
+            star.style.width = (1 + Math.random() * 2) + 'px';
+            star.style.height = star.style.width;
+            container.appendChild(star);
+            setTimeout(() => star.classList.add('visible'), 1000 + i * 80);
+        }
+
+        // Narration timing
+        setTimeout(() => {
+            document.getElementById('narr-1').style.color = 'rgba(252,211,77,0.9)';
+            document.getElementById('narr-1').style.opacity = '1';
+        }, 2000);
+
+        setTimeout(() => {
+            document.getElementById('narr-2').style.color = 'rgba(252,211,77,0.9)';
+            document.getElementById('narr-2').style.opacity = '1';
+        }, 5000);
+
+        setTimeout(() => {
+            const title = document.querySelector('[data-template-id="main-title"]');
+            title.style.opacity = '1';
+        }, 8000);
+
+        setTimeout(() => {
+            const sub = document.querySelector('[data-template-id="main-subtitle"]');
+            sub.style.opacity = '1';
+        }, 10000);
+
+        setTimeout(() => {
+            document.getElementById('enter-btn').style.opacity = '1';
+        }, 12000);
+    }
+
+    // ==================== ENTER MUSEUM ====================
+    function enterMuseum() {
+        const opening = document.getElementById('opening');
+        opening.classList.add('fade-out');
+        setTimeout(() => {
+            opening.style.display = 'none';
+            document.getElementById('museum').classList.add('active');
+        }, 1500);
+    }
+
+    // ==================== REGION NAVIGATION ====================
+    function enterRegion(key) {
+        if (key === 'heart' && !isHeartUnlocked()) {
+            showToast('🔒 Discover memories in all six regions to unlock the Heart Chamber');
+            return;
+        }
+        currentRegion = key;
+        const r = REGIONS[key];
+        const bgEl = document.querySelector(`[data-template-id="${r.bgImage}"]`);
+        const bgUrl = bgEl ? bgEl.src : '';
+        document.getElementById('immersive-bg').style.backgroundImage = bgUrl ? `url(${bgUrl})` : '';
+        document.getElementById('immersive-title').textContent = r.title;
+        document.getElementById('immersive-desc').textContent = r.desc;
+        createOrbs(r);
+        document.getElementById('immersive').classList.add('active');
+    }
+
+    function exitRegion() {
+        activeOrbMemo = null;
+        document.getElementById('immersive').classList.remove('active');
+        document.getElementById('memory-reveal').classList.remove('active');
+        const orbsContainer = document.getElementById('orbs-container');
+        if (orbsContainer) {
+            orbsContainer.innerHTML = '';
+            orbsContainer.style.pointerEvents = 'none';
+        }
+        currentRegion = null;
+    }
+
+    // ==================== ORB SYSTEM ====================
+    let activeOrbMemo = null;
+    let orbInteractionLocked = false;
+    
+    function createOrbs(region) {
+        const container = document.getElementById('orbs-container');
+        container.innerHTML = '';
+        container.style.pointerEvents = 'all';
+        orbInteractionLocked = false;
+
+        const orbColors = [
+            '#ffd700', '#ff8c00', '#d4a574', '#87ceeb',
+            '#dda0dd', '#98fb98', '#ff69b4', '#7dd3fc',
+            '#c084fc', '#fbbf24'
+        ];
+
+        // Distribute orbs in a guaranteed circular pattern
+        const count = region.memories.length;
+        const centerX = 50;
+        const centerY = 45;
+        const baseRadius = 20;
+        
+        region.memories.forEach((m, i) => {
+            const discovered = discoveries.some(d => d.discovery_id === m.id);
+            const orb = document.createElement('div');
+            orb.className = 'discovery-orb' + (discovered ? ' found' : '');
+            orb.dataset.memoId = m.id;
+            orb.dataset.discovered = discovered ? 'true' : 'false';
+            const col = orbColors[i % orbColors.length];
+            
+            // Circular distribution with guaranteed placement
+            const angle = (i / count) * Math.PI * 2;
+            const radiusVariation = baseRadius + (Math.random() - 0.5) * 8;
+            let left = centerX + Math.cos(angle) * radiusVariation;
+            let top = centerY + Math.sin(angle) * radiusVariation;
+            
+            // Clamp to safe bounds with margins
+            left = Math.max(6, Math.min(94, left));
+            top = Math.max(10, Math.min(85, top));
+
+            orb.style.cssText = `
+                color: ${col};
+                background: radial-gradient(circle, ${col}, ${col}88);
+                left: ${left}%;
+                top: ${top}%;
+                animation-delay: ${i * 0.3}s;
+            `;
+
+            if (!discovered) {
+                const handleClick = (e) => {
+                    e.stopPropagation();
+                    if (!orbInteractionLocked && activeOrbMemo !== m.id) {
+                        orbInteractionLocked = true;
+                        activeOrbMemo = m.id;
+                        revealMemory(m);
+                    }
+                };
+                orb.addEventListener('click', handleClick);
+                orb.addEventListener('touchend', (e) => {
+                    e.preventDefault();
+                    handleClick(e);
+                });
+            }
+            container.appendChild(orb);
+        });
+    }
+
+    // ==================== MEMORY REVEAL ====================
+    function revealMemory(memory) {
+        document.getElementById('memory-text').textContent = memory.text;
+        document.getElementById('memory-reveal').classList.add('active');
+        // Save immediately, then update display after short delay
+        saveDiscovery(memory.id, currentRegion);
+    }
+
+    function closeMemory() {
+        activeOrbMemo = null;
+        orbInteractionLocked = false;
+        document.getElementById('memory-reveal').classList.remove('active');
+        // Recreate orbs to show updated discovered state
+        if (currentRegion && REGIONS[currentRegion]) {
+            setTimeout(() => createOrbs(REGIONS[currentRegion]), 50);
+        }
+    }
+
+    // ==================== HEART CHAMBER LOGIC ====================
+    function isHeartUnlocked() {
+        const mainRegions = ['firsts', 'garden', 'library', 'ocean', 'galaxy', 'tree'];
+        return mainRegions.every(region => {
+            return discoveries.some(d => {
+                // Handle both flat records and nested structure from Data SDK
+                const discoveryRegion = d.region || (d.data && d.data.region);
+                return discoveryRegion === region;
+            });
+        });
+    }
+
+    function checkHeartUnlock() {
+        const card = document.getElementById('heart-card');
+        if (isHeartUnlocked()) {
+            card.classList.remove('locked');
+            document.getElementById('badge-heart').textContent = '❤️ Unlocked';
+            if (!achievementsEarned.has('heart-unlocked')) {
+                showAchievement('heart-unlocked');
+            }
+        }
+    }
+
+    function checkFinale() {
+        if (finaleTriggered) return;
+        const totalMemories = Object.values(REGIONS).reduce((sum, r) => sum + r.memories.length, 0);
+        if (discoveries.length >= totalMemories) {
+            finaleTriggered = true;
+            setTimeout(() => triggerFinale(), 2000);
+        }
+    }
+
+    function triggerFinale() {
+        document.getElementById('immersive').classList.remove('active');
+        document.getElementById('museum').classList.remove('active');
+
+        const finale = document.getElementById('finale');
+        finale.classList.add('active');
+
+        const lines = ['fin-1', 'fin-2', 'fin-3', 'fin-4', 'fin-5', 'fin-6'];
+        lines.forEach((id, i) => {
+            setTimeout(() => {
+                document.getElementById(id).classList.add('visible');
+            }, 2000 + i * 3000);
+        });
+
+        showAchievement('all-complete');
+    }
+
+    function returnToMuseum() {
+        document.getElementById('finale').classList.remove('active');
+        document.getElementById('museum').classList.add('active');
+    }
+
+    function resetGame() {
+        // Reset local state
+        discoveries = [];
+        currentRegion = null;
+        finaleTriggered = false;
+        achievementsEarned = new Set();
+        activeOrbMemo = null;
+        orbInteractionLocked = false;
+        
+        // Clear localStorage
+        localStorage.removeItem(STORAGE_KEY);
+        
+        // Update UI immediately
+        updateProgress();
+        
+        // Return to museum immediately
+        document.getElementById('finale').classList.remove('active');
+        document.getElementById('immersive').classList.remove('active');
+        document.getElementById('memory-reveal').classList.remove('active');
+        document.getElementById('museum').classList.add('active');
+        
+        // Clear orbs container
+        const orbsContainer = document.getElementById('orbs-container');
+        if (orbsContainer) {
+            orbsContainer.innerHTML = '';
+            orbsContainer.style.pointerEvents = 'none';
+        }
+        
+        showToast('✨ The museum has been reset. Ready for a new journey.');
+    }
+
+    // ==================== PROGRESS & UI UPDATES ====================
+    function updateProgress() {
+        const totalMemories = Object.values(REGIONS).reduce((sum, r) => sum + r.memories.length, 0);
+        const pct = Math.min(100, (discoveries.length / totalMemories) * 100);
+        console.log('[updateProgress] discoveries:', discoveries.length, 'total:', totalMemories, 'pct:', pct);
+        document.getElementById('disc-count').textContent = `${discoveries.length} / ${totalMemories}`;
+        document.getElementById('progress-bar').style.width = pct + '%';
+
+        // Update region badges
+        Object.keys(REGIONS).forEach(key => {
+            const badge = document.getElementById(`badge-${key}`);
+            if (badge && key !== 'heart') {
+                const regionDisc = discoveries.filter(d => {
+                    // Handle both flat records and nested structure from Data SDK
+                    const region = d.region || (d.data && d.data.region);
+                    return region === key;
+                }).length;
+                const regionTotal = REGIONS[key].memories.length;
+                console.log(`[updateProgress] ${key}: ${regionDisc} / ${regionTotal}`);
+                badge.textContent = `${regionDisc} / ${regionTotal}`;
+                if (regionDisc >= regionTotal) {
+                    badge.style.background = 'rgba(255,215,0,0.2)';
+                    badge.style.borderColor = 'rgba(255,215,0,0.4)';
+                    badge.textContent = '✓ Complete';
+                }
+            }
+        });
+
+        checkHeartUnlock();
+        checkRegionAchievements();
+        checkFinale();
+    }
+
+    function checkRegionAchievements() {
+        const regionKeys = ['firsts', 'garden', 'library', 'ocean', 'galaxy', 'tree'];
+        regionKeys.forEach(key => {
+            const achieveKey = key + '-complete';
+            if (achievementsEarned.has(achieveKey)) return;
+            const regionDisc = discoveries.filter(d => {
+                // Handle both flat records and nested structure from Data SDK
+                const region = d.region || (d.data && d.data.region);
+                return region === key;
+            }).length;
+            const regionTotal = REGIONS[key].memories.length;
+            console.log(`[${key}] ${regionDisc} / ${regionTotal}`);
+            if (regionDisc >= regionTotal && regionDisc > 0) {
+                showAchievement(achieveKey);
+            }
+        });
+
+        // First discovery
+        if (discoveries.length === 1 && !achievementsEarned.has('first-discovery')) {
+            showAchievement('first-discovery');
+        }
+    }
+
+    // ==================== ACHIEVEMENTS ====================
+    function showAchievement(key) {
+        if (achievementsEarned.has(key)) return;
+        achievementsEarned.add(key);
+        const a = ACHIEVEMENTS[key];
+        if (!a) return;
+
+        const el = document.getElementById('achievement');
+        document.getElementById('achievement-title').textContent = a.title;
+        document.getElementById('achievement-desc').textContent = a.desc;
+        el.classList.add('show');
+        setTimeout(() => el.classList.remove('show'), 4500);
+    }
+
+    // ==================== TOAST ====================
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        document.getElementById('toast-text').textContent = msg;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 3500);
+    }
+
+    // ==================== LOCALSTORAGE ====================
+    function loadDiscoveries() {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        discoveries = stored ? JSON.parse(stored) : [];
+        updateProgress();
+    }
+
+    function saveDiscovery(id, region) {
+        // Check if already discovered
+        if (discoveries.some(d => d.discovery_id === id)) {
+            console.log('[saveDiscovery] Already discovered:', id);
+            return;
+        }
+        if (discoveries.length >= MAX_RECORDS) {
+            showToast('The museum has reached its capacity.');
+            return;
+        }
+
+        const discoveryType = region === 'garden' ? 'flower'
+            : region === 'library' ? 'letter'
+            : region === 'ocean' ? 'lantern'
+            : region === 'galaxy' ? 'star'
+            : region === 'tree' ? 'promise'
+            : region === 'heart' ? 'heart'
+            : 'memory';
+
+        const discovery = {
+            discovery_id: id,
+            discovery_type: discoveryType,
+            discovered_at: new Date().toISOString(),
+            region: region
+        };
+
+        discoveries.push(discovery);
+        console.log('[saveDiscovery] Saved:', discovery, 'Total:', discoveries.length);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(discoveries));
+        updateProgress();
+        showToast('✨ A new memory discovered');
+    }
+
+    // ==================== KEYBOARD ACCESSIBILITY ====================
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            if (document.getElementById('memory-reveal').classList.contains('active')) {
+                closeMemory();
+            } else if (document.getElementById('immersive').classList.contains('active')) {
+                exitRegion();
+            }
+        }
+    });
+
+    // Region cards keyboard support
+    document.querySelectorAll('.region-card').forEach(card => {
+        card.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                card.click();
+            }
+        });
+    });
+
+    // ==================== START ====================
+    init();
+    loadDiscoveries();
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a0b72890e7076c9c',t:'MTc4MTQxNzI4NS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script>
+</body></html>
